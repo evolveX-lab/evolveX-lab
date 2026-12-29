@@ -1,0 +1,16 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Robot setup</title><link rel="stylesheet" href="static/site/site.css">
+<main><section class="doc"><div class="card"><h2>Connect your robot</h2><p>Power on the robot. Use Chrome or Edge with Bluetooth on (not iPhone).</p>
+<p><input id="pin" inputmode="numeric" placeholder="Code on robot screen"></p><p><input id="ssid" placeholder="Wi-Fi or hotspot name"></p><p><input id="pass" type="password" placeholder="Wi-Fi password"></p>
+<p><input id="server" placeholder="VPS address (empty for laptop)"></p><p><button class="btn" id="go">Connect</button></p><p id="msg"></p></div></section></main>
+<script>
+const S = "7d2a0001-5c1b-4e8a-9f3d-2b6c4a1e9d10", C = "7d2a0002-5c1b-4e8a-9f3d-2b6c4a1e9d10";
+go.onclick = async () => {
+  try {
+    const dev = await navigator.bluetooth.requestDevice({ filters: [{ services: [S] }] });
+    const ch = await (await (await dev.gatt.connect()).getPrimaryService(S)).getCharacteristic(C);
+    let url = server.value.trim(); if (url && !url.startsWith("http")) url = "https://" + url;
+    await ch.writeValueWithResponse(new TextEncoder().encode(JSON.stringify({ pin: pin.value, ssid: ssid.value, pass: pass.value, server: url })));
+    msg.textContent = "Sent. The robot restarts. If the code appears again, check the code and password.";
+  } catch (e) { msg.textContent = "Could not connect: " + e.message; }
+};
+</script>

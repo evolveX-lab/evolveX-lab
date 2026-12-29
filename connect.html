@@ -1,0 +1,26 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Connect</title><link rel="stylesheet" href="static/site/site.css">
+<main><section class="doc"><div class="card"><h2>Open your system</h2><p id="msg">Free plan: your own computer runs the system. Run INSTALL.bat from the system folder once before this.</p>
+<p><button class="btn" id="go">Start on my laptop (free)</button></p><p><a id="direct" href="#">Already running? Open it</a></p><h2>My own VPS</h2><p><input id="vps" placeholder="my-vps-domain.com"> <button class="btn" id="vgo">Open</button></p><p><input id="code" placeholder="Activation code"> <button class="btn" id="act">Activate my VPS</button></p><p><a href="robot-setup.html">Set up a robot</a></p></div></section></main>
+<script>
+const q = new URLSearchParams(location.search).get("to") || "/app", to = /^\/(app|order|plans|manage)([?#].*)?$/.test(q) ? q : "/app";
+const local = "http://localhost:8000";
+// Owner: apnar order neoar server er address, jemon "https://shop.example.com"
+const SHOP = "";
+if (SHOP && /^\/(order|plans)/.test(to)) location.replace(SHOP + to);
+act.onclick = () => {
+  try {
+    const t = code.value.trim(), [host, secret] = atob(t).split("|");
+    if (!/^[a-z0-9.-]+$/i.test(host) || !/^[0-9a-f]{32}$/.test(secret)) throw 0;
+    localStorage.setItem("vps", host);
+    location.href = `https://${host}/app?activate=${secret}`;
+  } catch { msg.textContent = "Wrong activation code"; }
+};
+direct.href = local + to;
+go.onclick = () => {
+  location.href = "deskmate://start";
+  msg.textContent = "Allow \"Open DeskMATE\" when your browser asks. Starting...";
+  const t = setInterval(async () => { try { if ((await fetch(local + "/api/ping")).ok) { clearInterval(t); location.href = local + to; } } catch {} }, 2000);
+};
+vps.value = localStorage.getItem("vps") || "";
+vgo.onclick = () => { const host = vps.value.trim().replace(/^https?:\/\//, "").split("/")[0]; if (!host) return; localStorage.setItem("vps", host); location.href = "https://" + host + to; };
+</script>
