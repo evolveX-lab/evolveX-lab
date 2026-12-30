@@ -30,7 +30,7 @@ async function plansPage() {
   }));
   $("#m-row").hidden = $("#t-row").hidden = !paying; form.trx.required = paying;
 
-  const mine = await get("/api/plans/mine");
+  const mine = window.STATIC ? null : await get("/api/plans/mine");
   if (mine) {
     $("#free").href = "/app#chat";
     if (mine.plan) { const c = $("#current"); c.hidden = false; c.textContent = `${mine.plan} · ${new Date(mine.until * 1000).toLocaleDateString()} পর্যন্ত`; }
@@ -38,6 +38,12 @@ async function plansPage() {
   }
   form.onsubmit = async e => {
     e.preventDefault();
+    if (window.STATIC) {
+      const names = picked().map(id => cfg.items.find(i => i.id === id)?.name).filter(Boolean);
+      if (!names.length) return $("#planmsg").textContent = "Server ba AI, ontoto ekta bachhun";
+      const m = cfg.methods.find(m => m.id === form.querySelector("[name=method]:checked")?.value);
+      return sendOut($("#planmsg"), "Plan order", { package: names.join(" + "), total: $("#total").textContent, paid_by: m?.name, transaction_id: form.trx.value, mobile: form.phone.value });
+    }
     if (!mine) return location.assign("/app#register");
     const button = form.querySelector("button"), msg = $("#planmsg"); button.disabled = true;
     try {

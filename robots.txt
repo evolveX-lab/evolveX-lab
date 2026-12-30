@@ -1,3 +1,2 @@
 User-agent: *
 Allow: /
-Sitemap: https://evolvex-lab.github.io/evolveX-lab/sitemap.xml

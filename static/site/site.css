@@ -1,4 +1,4 @@
-/* EvolveX design system: emerald night, champagne gold, ivory */
+/* Evolvex design system: emerald night, champagne gold, ivory */
 :root{--bg:#07130F;--bg2:#0B1C16;--card:#0F231C;--card2:#163127;--text:#F3EFE4;--mute:#A3B5AC;--line:rgba(231,214,170,.14);--line2:rgba(231,214,170,.34);
 --gold:#D9BC7A;--gold2:#F1DEAE;--jade:#54C6A0;--ink:#0A1712;--grad:linear-gradient(135deg,#F1DEAE,#D9BC7A 55%,#BE9A55);--shadow:0 30px 60px -34px rgba(0,0,0,.85);--glow:rgba(84,198,160,.18)}
 :root[data-theme=light]{--bg:#F7F3EA;--bg2:#EFE9DB;--card:#FFFDF8;--card2:#F1EBDD;--text:#10241C;--mute:#53665C;--line:rgba(16,36,28,.12);--line2:rgba(122,92,30,.42);
@@ -153,6 +153,7 @@ fieldset{border:0;min-width:0}legend{font-weight:600;margin-bottom:8px}
 .pick:has(input:checked){border-color:var(--jade);background:var(--glow)}
 .pick input{width:auto;accent-color:var(--jade)}.pick span{flex:1;min-width:0;display:grid;line-height:1.4}.pick small{color:var(--mute)}.pick em{font-style:normal;font-weight:700;color:var(--gold);white-space:nowrap}
 .total{display:flex;justify-content:space-between;font-size:20px;border-top:1px solid var(--line);padding-top:14px}.total b{color:var(--gold)}
+.slogan{color:var(--sky,inherit);font-weight:600;letter-spacing:.04em}.slogan.big{font-size:clamp(17px,2.4vw,24px);margin:6px 0 0}
 .hint{font-size:12.5px;color:var(--mute);margin-top:8px}.order-row{margin-top:12px;padding:16px}
 @media(max-width:700px){.grid.two{grid-template-columns:minmax(0,1fr)}}
 .buy h2{max-width:none;margin-inline:0}
@@ -180,7 +181,7 @@ fieldset{border:0;min-width:0}legend{font-weight:600;margin-bottom:8px}
 .tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .savebar{position:sticky;bottom:0;display:flex;gap:14px;align-items:center;flex-wrap:wrap;padding:14px 0;background:var(--bg);z-index:5}
 .admin details summary{margin-bottom:0}.admin details[open] summary{margin-bottom:14px}
-.admin textarea{min-height:80px}
+.admin textarea{min-height:80px}.preview{max-width:240px;width:100%;border-radius:14px}
 @media(max-width:700px){.two-col{grid-template-columns:minmax(0,1fr)}}
 .paylogo{flex:none;width:64px;height:34px;object-fit:contain;display:grid;place-items:center;border-radius:8px;border:1px solid var(--line);font-size:12px;overflow:hidden}
 img.paylogo{background:#fff;padding:3px}

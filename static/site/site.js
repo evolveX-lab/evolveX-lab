@@ -14,9 +14,10 @@ if (menu) menu.onclick = () => menu.setAttribute("aria-expanded", menu.closest("
 document.querySelectorAll("nav a").forEach(a => a.addEventListener("click", () => a.closest("nav").classList.remove("open")));
 const form = $("#order");
 if (form) {
-  fetch("/api/shop").then(r => r.json()).then(s => { if (s.price) { const p = $("#price"); delete p.dataset.bn; p.textContent = "৳ " + s.price; } });
+  if (!window.STATIC) fetch("/api/shop").then(r => r.json()).then(s => { if (s.price) { const p = $("#price"); delete p.dataset.bn; p.textContent = "৳ " + s.price; } });
   form.onsubmit = async e => {
     e.preventDefault();
+    if (window.STATIC) return sendOut($("#msg"), "Robot order", Object.fromEntries(new FormData(form)));
     const button = form.querySelector("button"), msg = $("#msg"); button.disabled = true;
     try {
       const r = await fetch("/api/shop/order", { method: "POST", headers: { "Content-Type": "application/json", "X-Requested-With": "deskmate" }, body: JSON.stringify(Object.fromEntries(new FormData(form))) });
@@ -29,7 +30,14 @@ if (form) {
 }
 
 const H = { "X-Requested-With": "deskmate" };
-const get = u => fetch(u).then(r => r.ok ? r.json() : null);
+const get = u => window.STATIC ? Promise.resolve(STATIC.data[u] ?? null) : fetch(u).then(r => r.ok ? r.json() : null);
+/* GitHub Pages has no server: an order goes to the company by WhatsApp or email, sent by the customer */
+function sendOut(msg, title, fields) {
+  const text = `${BRAND.company} - ${title}\n` + Object.entries(fields).filter(([, v]) => v).map(([k, v]) => `${k}: ${v}`).join("\n");
+  const url = STATIC.whatsapp ? `https://wa.me/${STATIC.whatsapp}?text=${encodeURIComponent(text)}` : `mailto:${STATIC.email}?subject=${encodeURIComponent(BRAND.company + " - " + title)}&body=${encodeURIComponent(text)}`;
+  const a = el("a", bn ? "মেসেজটি পাঠাতে এখানে চাপুন" : "Tap here to send your message", "btn"); a.href = url; if (STATIC.whatsapp) { a.target = "_blank"; a.rel = "noopener"; }
+  msg.replaceChildren(a); a.click();
+}
 const el = (tag, text, cls) => { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; };
 const say = (bnText, en, tag = "h3") => { const e = el(tag, bn ? bnText || en : en); e.dataset.en = en; e.dataset.bn = bnText || en; return e; };
 if ($("#list-product")) get("/api/products").then(list => (list || []).forEach(p => {
@@ -44,6 +52,7 @@ if ($("#list-product")) get("/api/products").then(list => (list || []).forEach(p
 const ask = $("#ask");
 if (ask) ask.onsubmit = async e => {
   e.preventDefault();
+  if (window.STATIC) return sendOut(ask.querySelector("[role=status]"), "Project request", Object.fromEntries(new FormData(ask)));
   const r = await fetch("/api/asks", { method: "POST", headers: { ...H, "Content-Type": "application/json" }, body: JSON.stringify(Object.fromEntries(new FormData(ask))) });
   ask.querySelector("[role=status]").textContent = r.ok ? (bn ? "পেয়েছি, যোগাযোগ করব।" : "Received. We will contact you.") : (await r.json()).detail;
   if (r.ok) ask.reset();
