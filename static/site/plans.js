@@ -32,7 +32,7 @@ async function plansPage() {
 
   const mine = window.STATIC ? null : await get("/api/plans/mine");
   if (mine) {
-    $("#free").href = "/app#chat";
+    if (!window.CLOUD) $("#free").href = "/app#chat";
     if (mine.plan) { const c = $("#current"); c.hidden = false; c.textContent = `${mine.plan} · ${new Date(mine.until * 1000).toLocaleDateString()} পর্যন্ত`; }
     $("#myorders").replaceChildren(...mine.orders.map(o => el("p", `#${o.id} · ${o.item} · ${money(o.price)} · ${STATE[o.status][bn ? 0 : 1]}`, "card order-row")));
   }
@@ -44,7 +44,7 @@ async function plansPage() {
       const m = cfg.methods.find(m => m.id === form.querySelector("[name=method]:checked")?.value);
       return sendOut($("#planmsg"), "Plan order", { package: names.join(" + "), total: $("#total").textContent, paid_by: m?.name, transaction_id: form.trx.value, mobile: form.phone.value });
     }
-    if (!mine) return location.assign("/app#register");
+    if (!mine) return location.assign(window.LOGIN_URL ? window.LOGIN_URL + "?next=plans" : "/app#register");
     const button = form.querySelector("button"), msg = $("#planmsg"); button.disabled = true;
     try {
       const r = await api("/api/plans/order", { items: picked(), method: form.querySelector("[name=method]:checked")?.value, trx: form.trx.value, phone: form.phone.value });
