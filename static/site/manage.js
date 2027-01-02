@@ -167,8 +167,9 @@ item.onsubmit = async e => {
 };
 
 async function editor() {
-  const site = await get("/api/site");
-  if (!site) return $("#loading").textContent = "Could not load the admin panel. Check the internet and your Firestore database, then reload.";
+  const r = await fetch("/api/site", { headers: H }).catch(() => null);
+  const site = await r?.json().catch(() => null);
+  if (!r?.ok) return $("#loading").textContent = `Could not load the admin panel. ${site?.detail || "No connection."} Check the Firestore database and its rules, then reload.`;
   $("#loading").hidden = true; $("#panel").hidden = false;
   products(); payments(); orders(); cartOrders(); liveStatus();
 
@@ -232,5 +233,10 @@ $("#codeform").onsubmit = e => {
   $("#codemsg").textContent = "Send this only to that one customer. It contains their key.";
 };
 
+if (window.cloud) cloud.ready.then(u => {
+  if (!u) return;
+  $("#adminbar").hidden = false; $("#adminwho").textContent = u.email;
+  $("#logout").onclick = async () => { await cloud.auth.signOut(); location.replace("login.html"); };
+});
 tab("company");
 editor();

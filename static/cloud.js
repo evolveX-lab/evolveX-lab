@@ -227,10 +227,14 @@
     const reply = (status, data) => new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json" } });
     try {
       const body = typeof options.body === "string" ? JSON.parse(options.body) : options.body;
-      return reply(200, await route(options.method || "GET", url, body));
+      // a database that does not answer must end in a message, not in a page that waits for ever
+      let timer;
+      const late = new Promise((_, fail) => timer = setTimeout(fail, 12000, { code: "no-answer" }));
+      try { return reply(200, await Promise.race([route(options.method || "GET", url, body), late])); }
+      finally { clearTimeout(timer); }
     } catch (e) {
       if (e.status === 401 && options.method === "POST") location.assign("login.html?next=" + page);
-      return reply(e.status || 500, { detail: e.status ? e.message : e.code === "permission-denied" ? "You are not allowed to do that" : "Could not save. Check the internet and try again." });
+      return reply(e.status || 500, { detail: e.status ? e.message : `The database did not accept this (${e.code || e.message}).` });
     }
   };
 
@@ -282,7 +286,10 @@
   });
   ready.then(u => {
     if (page === "manage" && !isAdmin(u)) location.replace(u ? "account.html" : "login.html?next=manage");
+    // the admin account has one place of its own: no customer profile, no cart
+    if (["account", "order"].includes(page) && isAdmin(u)) location.replace("manage.html");
   });
+  if (page === "manage") document.body.classList.add("adminonly");
   apply();
   const google = () => auth.signInWithPopup(new firebase.auth.GoogleAuthProvider());
   window.cloud = { auth, db, ready, isAdmin, ADMIN, google };

@@ -31,17 +31,32 @@
   const draw = () => $("#mine").replaceChildren(...(orders.length ? orders.map(card) : [say("এখনো কোনো অর্ডার নেই", "No orders yet", "p")]));
   document.addEventListener("lang", draw);
 
+  /* the form is on screen at once; what is saved fills it when the database answers */
   const showProfile = saved => {
-    for (const k of ["name", "phone", "address"]) form.elements[k].value = saved[k] || "";
-    const full = !!(saved.name && saved.phone);
-    $("#infolines").replaceChildren(...[["Name", saved.name], ["Mobile", saved.phone], ["Address", saved.address]].filter(([, v]) => v).map(([k, v]) => el("p", `${k}: ${v}`)));
-    $("#info").hidden = !full; form.hidden = full;
+    for (const k of ["name", "phone", "address"]) if (saved[k] && !form.elements[k].value) form.elements[k].value = saved[k];
   };
-  $("#edit").onclick = () => { $("#info").hidden = true; form.hidden = false; };
+  const summary = data => {
+    $("#infolines").replaceChildren(...[["Name", data.name], ["Mobile", data.phone], ["Address", data.address]].map(([k, v]) => el("p", `${k}: ${v || "not added yet"}`)));
+    $("#info").hidden = false; form.hidden = true;
+  };
+  const edit = () => { $("#info").hidden = true; form.hidden = false; $("#msg").textContent = ""; };
+  $("#edit").onclick = edit;
+  const call = async (path, options) => {
+    try { const r = await fetch(path, options), data = await r.json(); return r.ok ? { data } : { error: data.detail }; }
+    catch { return { error: "No connection." }; }
+  };
 
   ready.then(async u => {
     if (!u) return location.replace("login.html");
+    if (cloud.isAdmin(u)) return;                       // cloud.js sends the admin to the admin panel
     $("#who").textContent = u.email; $("#verify").hidden = u.emailVerified;
+    if (u.providerData?.some(p => p.providerId === "password")) {
+      $("#password").hidden = false;
+      $("#password").onclick = async () => {
+        try { await auth.sendPasswordResetEmail(u.email); $("#passmsg").textContent = "We sent a link to change your password. Check Spam too."; }
+        catch (e) { $("#passmsg").textContent = `Could not send (${e.code || e.message}).`; }
+      };
+    }
     let welcome = null;
     try { welcome = JSON.parse(sessionStorage.getItem("welcome")); sessionStorage.removeItem("welcome"); } catch { /* none */ }
     if (welcome) {
@@ -52,16 +67,21 @@
     form.onsubmit = async e => {
       e.preventDefault(); $("#msg").textContent = "Saving...";
       const data = Object.fromEntries(new FormData(form));
-      const r = await fetch("/api/my/profile", { method: "POST", headers: H, body: JSON.stringify(data) });
-      $("#msg").textContent = r.ok ? "" : "Could not save";
-      if (r.ok) showProfile(data);
+      const { error } = await call("/api/my/profile", { method: "POST", headers: H, body: JSON.stringify(data) });
+      if (error) return $("#msg").textContent = "Not saved. " + error;
+      summary(data);
     };
+    form.hidden = false;
+    showProfile(welcome || { name: u.displayName });
     $("#mine").replaceChildren(el("p", "Loading..."));
-    const read = async path => { try { const r = await fetch(path); return r.ok ? await r.json() : null; } catch { return null; } };
-    read("/api/my/profile").then(saved => showProfile(saved?.name ? saved : welcome || saved || {}));
-    const list = await read("/api/my/orders");
-    if (!list) return $("#mine").replaceChildren(el("p", "Could not load your orders. Reload the page."));
-    orders = list; draw();
+    call("/api/my/profile").then(({ data, error }) => {
+      if (error) return $("#msg").textContent = "Could not read your saved details. " + error;
+      for (const k of ["name", "phone", "address"]) if (data[k]) form.elements[k].value = data[k];
+      if (data.name && data.phone) summary(data);
+    });
+    const list = await call("/api/my/orders");
+    if (list.error) return $("#mine").replaceChildren(el("p", "Could not load your orders. " + list.error));
+    orders = list.data; draw();
   });
   $("#logout").onclick = async () => { await auth.signOut(); location.replace("index.html"); };
 })();
