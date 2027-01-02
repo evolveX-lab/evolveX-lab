@@ -1,7 +1,7 @@
 (() => {
   const msg = $("#msg"), form = $("#f");
   if (!window.cloud) { $("#off").hidden = false; $("#box").hidden = true; return; }
-  const { auth, isAdmin, ADMIN } = cloud, NEXT = ["order", "plans", "manage", "index", "robot"];
+  const { auth, isAdmin, ADMIN } = cloud, NEXT = ["order", "plans", "manage", "index", "robot", "project", "contact"];
   let busy = false;
   const go = u => {
     const next = new URLSearchParams(location.search).get("next");

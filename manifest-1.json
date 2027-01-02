@@ -1,0 +1,22 @@
+{
+ "id": "app-1.html",
+ "name": "DeskMate Robot",
+ "short_name": "DeskMate Robot",
+ "start_url": "app-1.html",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#07130F",
+ "theme_color": "#07130F",
+ "icons": [
+  {
+   "src": "static/img/app-1-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "static/img/app-1-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  }
+ ]
+}

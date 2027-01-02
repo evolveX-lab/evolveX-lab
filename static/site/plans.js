@@ -1,4 +1,3 @@
-const money = n => "৳ " + n.toLocaleString("en-IN");
 const api = (url, body) => fetch(url, body ? { method: "POST", headers: { ...H, "Content-Type": "application/json" }, body: JSON.stringify(body) } : undefined);
 const STATE = { pending: ["অপেক্ষায়", "Waiting"], paid: ["টাকা পেয়েছি, সেটআপ চলছে", "Paid, setting up"], active: ["চালু", "Active"], rejected: ["বাতিল", "Rejected"] };
 
@@ -32,7 +31,6 @@ async function plansPage() {
 
   const mine = window.STATIC ? null : await get("/api/plans/mine");
   if (mine) {
-    if (!window.CLOUD) $("#free").href = "/app#chat";
     if (mine.plan) { const c = $("#current"); c.hidden = false; c.textContent = `${mine.plan} · ${new Date(mine.until * 1000).toLocaleDateString()} পর্যন্ত`; }
     $("#myorders").replaceChildren(...mine.orders.map(o => el("p", `#${o.id} · ${o.item} · ${money(o.price)} · ${STATE[o.status][bn ? 0 : 1]}`, "card order-row")));
   }

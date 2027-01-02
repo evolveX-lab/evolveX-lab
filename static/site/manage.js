@@ -110,6 +110,27 @@ async function payments() {
   $("#savemethods").onclick = () => send({ methods: [...$("#methods").children].map(values) }, $("#methodmsg"), "/api/plans");
 }
 
+/* cart orders (online only): move each one along; the customer sees the same steps */
+async function cartOrders() {
+  const r = await fetch("/api/cart/orders");
+  if (!r.ok) return;
+  const list = await r.json();
+  $("#cartbox").hidden = false;
+  $("#cartorders").replaceChildren(...(list.length ? list.map(o => {
+    const card = el("div", "", "card stackin"), note = el("input"), total = el("input"), steps = el("div", "", "tools"), said = el("p", "", "hint");
+    note.placeholder = "Note the customer will see (courier, date...)"; note.value = o.note || ""; note.maxLength = 200;
+    total.placeholder = "Total in taka"; total.inputMode = "numeric"; total.value = o.total || "";
+    card.append(el("h3", `#${o.short} · ${o.name} · ${o.status}`), el("p", `${o.phone} · ${o.email}`), el("p", o.address),
+      el("p", o.lines.map(l => `${l.title} × ${l.qty}`).join(", ")), el("p", `${o.method} ${o.trx || ""}`), total, note);
+    for (const [status, label] of [["confirmed", "Confirm"], ["packed", "Packed"], ["shipped", "Shipped"], ["delivered", "Delivered"], ["cancelled", "Cancel"]])
+      steps.append(button(label, async () => {
+        const done = await fetch("/api/cart/orders/" + o.id, { method: "POST", headers: H, body: JSON.stringify({ status, note: note.value, total: total.value }) });
+        if (done.ok) cartOrders(); else said.textContent = (await done.json()).detail;
+      }));
+    card.append(steps, said); return card;
+  }) : [el("p", "No orders yet", "hint")]));
+}
+
 async function orders() {
   const [shop, asks, plans] = await Promise.all([get("/api/shop/orders"), get("/api/asks"), get("/api/plans/orders")]);
   const none = text => el("p", text, "hint");
@@ -149,7 +170,7 @@ async function editor() {
   const site = await get("/api/site");
   if (!site) return;
   $("#panel").hidden = false;
-  products(); payments(); orders(); liveStatus();
+  products(); payments(); orders(); cartOrders(); liveStatus();
 
   const form = $("#company"), c = site.contact, grid = el("div", "", "two-col"), msg = el("p"); msg.setAttribute("role", "status");
   grid.append(input("Company name", "name", site.company.name), input("Robot name shown on the website", "product", site.company.product),

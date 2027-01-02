@@ -4,7 +4,7 @@
 (() => {
   if (!window.FIREBASE || !window.firebase) return;            // not set up yet: the plain website
   const BASE = window.STATIC, ADMIN = BASE.admin;
-  window.CLOUD = true; window.LOGIN_URL = "login.html"; delete window.STATIC;
+  window.CLOUD = true; window.LOGIN_URL = "login.html"; window.OUT = { email: BASE.email, whatsapp: BASE.whatsapp }; delete window.STATIC;
   firebase.initializeApp(window.FIREBASE);
   const auth = firebase.auth(), db = firebase.firestore(), now = () => firebase.firestore.FieldValue.serverTimestamp();
   const ready = new Promise(done => { const stop = auth.onAuthStateChanged(u => { stop(); done(u); }); });
@@ -65,6 +65,36 @@
   }
   const priceOf = (cfg, ids) => cfg.items.filter(i => (ids || []).includes(i.id));
 
+  const STEPS = ["pending", "confirmed", "packed", "shipped", "delivered", "cancelled"];
+  const count = v => Math.min(5, Math.max(1, parseInt(v, 10) || 1));      // a customer's number is never trusted
+  /* what an order holds, with prices from the shop's own list (or as saved when the admin confirmed it) */
+  async function view(o, catalogue, price, cfg) {
+    let lines = [];
+    if (o.type === "cart") lines = o.lines || (Array.isArray(o.items) ? o.items : []).map(i => {
+      const p = catalogue.find(p => p.id === String(i?.id)), qty = count(i?.qty);
+      return { title: p ? p.title : "Removed product", qty, price: p ? priced(p, price) : 0 };
+    });
+    else if (o.type === "robot") lines = [{ title: "DeskMATE", qty: count(o.qty), price: amount(price) }];
+    else if (o.type === "plan") lines = priceOf(cfg, o.items).map(i => ({ title: i.name, qty: 1, price: i.price }));
+    return { ...o, short: o.id.slice(0, 6), lines, total: o.total ?? lines.reduce((a, l) => a + l.price * l.qty, 0), estimate: o.total == null };
+  }
+  async function views(orders) {
+    const [catalogue, s, cfg] = await Promise.all([products(), site(), plans()]);
+    return Promise.all(orders.map(o => view(o, catalogue, s.company.price, cfg)));
+  }
+  async function cartOrder(body) {
+    const u = await user(), name = line(body.name, 60), phone = line(body.phone, 15), address = line(body.address, 300), trx = line(body.trx, 30).toUpperCase();
+    const catalogue = await products(), cfg = await plans();
+    const items = (Array.isArray(body.items) ? body.items : []).filter(i => catalogue.some(p => p.id === String(i?.id) && p.status !== "soon")).slice(0, 20).map(i => ({ id: String(i.id), qty: count(i.qty) }));
+    need(items.length, "Your cart is empty"); need(name.length >= 2, "Enter your name"); need(PHONE.test(phone), "Enter a valid Bangladeshi mobile number"); need(address.length >= 10, "Enter the full address");
+    const m = cfg.methods.find(m => m.id === body.method);
+    need(!body.method || m, "Choose how you pay");
+    if (m) need(/^[A-Z0-9\-]{6,30}$/.test(trx) && !/^\d{13,19}$/.test(trx), "Enter the Transaction ID from your payment message");
+    const placed = await place(u, "cart", { items, name, phone, address, method: m ? m.name : "Cash on delivery", trx: m ? trx : "" });
+    await db.doc("profiles/" + u.uid).set({ name, phone, address }).catch(() => {});
+    return placed;
+  }
+
   async function saveSite(d) {
     await admin();
     const saved = {};
@@ -86,6 +116,27 @@
   async function route(method, url, body) {
     const [path] = url.split("?"), id = path.split("/").pop();
     if (path === "/api/shop") return { price: (await site()).company.price || "" };
+    if (path === "/api/cart/order") return cartOrder(body);
+    if (path === "/api/my/profile") {
+      const u = await user(), ref = db.doc("profiles/" + u.uid);
+      if (method === "GET") return (await ref.get()).data() || { name: u.displayName || "" };
+      await ref.set({ name: line(body.name, 60), phone: line(body.phone, 15), address: line(body.address, 300) });
+      return { ok: true };
+    }
+    if (path === "/api/my/orders") {
+      const u = await user();
+      const mine = (await db.collection("orders").where("uid", "==", u.uid).get()).docs.map(d => ({ ...d.data(), id: d.id }));
+      return views(mine.sort((a, b) => (b.created?.seconds || 0) - (a.created?.seconds || 0)));
+    }
+    if (path === "/api/cart/orders") { await admin(); return views(await ordersOf("cart")); }
+    if (path.startsWith("/api/cart/orders/")) {
+      await admin(); need(STEPS.includes(body.status), "Unknown status");
+      const ref = db.collection("orders").doc(id), [o] = await views([{ ...(await ref.get()).data(), id }]);
+      const total = /^\d+$/.test(String(body.total ?? "")) ? +body.total : o.total;
+      // prices are written down now, so a later price change does not change this order
+      await ref.update({ status: body.status, note: line(body.note, 200), total, lines: o.lines });
+      return { ok: true };
+    }
     if (path === "/api/site/photo") { await admin(); return { url: await shrink(body.get("photo")) }; }
     if (path === "/api/site" && method === "GET") {
       await admin(); const s = await site();
@@ -206,6 +257,8 @@
         ...["facebook", "linkedin", "github", "youtube"].map(k => safe(c[k]) && make("a", { href: c[k], rel: "noopener" }, k[0].toUpperCase() + k.slice(1))), c.address && make("p", {}, c.address)].filter(Boolean);
       const box = document.querySelector("footer .cols > div:last-child");
       if (box) box.replaceChildren(box.firstElementChild, ...links);
+      const reach = document.querySelector("#reachbox");
+      if (reach) reach.replaceChildren(reach.firstElementChild, ...links.map(l => l.cloneNode(true)));
     }
     const main = document.querySelector("main");
     for (const b of s.blocks.filter(b => b.page === page)) main.append(make("section", { class: "doc" }, make("div", { class: "card" }, both("h2", b.title, b.title_bn), both("p", b.body, b.body_bn, "free"))));
@@ -214,10 +267,14 @@
   /* login link in the menu, and the admin panel only for the admin */
   const link = make("a", { href: "login.html", id: "account" }, "Login");
   document.querySelector("nav #lang")?.before(link);
+  auth.onAuthStateChanged(u => {
+    link.href = !u ? "login.html" : isAdmin(u) ? "manage.html" : "account.html";
+    link.textContent = !u ? "Login" : isAdmin(u) ? "Admin panel" : "My profile";
+  });
   ready.then(u => {
-    if (u) { link.href = isAdmin(u) ? "manage.html" : "account.html"; link.textContent = isAdmin(u) ? "Admin panel" : "My account"; }
     if (page === "manage" && !isAdmin(u)) location.replace(u ? "account.html" : "login.html?next=manage");
   });
   apply();
-  window.cloud = { auth, db, ready, isAdmin, ADMIN };
+  const google = () => auth.signInWithPopup(new firebase.auth.GoogleAuthProvider());
+  window.cloud = { auth, db, ready, isAdmin, ADMIN, google };
 })();

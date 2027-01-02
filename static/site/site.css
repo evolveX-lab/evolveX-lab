@@ -187,3 +187,28 @@ fieldset{border:0;min-width:0}legend{font-weight:600;margin-bottom:8px}
 img.paylogo{background:#fff;padding:3px}
 #planorders p,#items p{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .admin details.card>label{margin-top:12px}
+
+/* shop: cart, tracking */
+.appcard{display:grid;gap:12px;justify-items:center;text-align:center}.appcard img,.appicon{width:120px;height:120px;object-fit:cover;border-radius:28px}
+nav{gap:14px;font-size:13px;padding-left:max(20px,calc((100% - 1320px)/2));padding-right:max(20px,calc((100% - 1320px)/2))}
+nav>a{white-space:nowrap}
+.logo{font-size:17px}
+@media(min-width:1140px){nav .btn.cartlink{display:inline-flex}}
+.cartlink b{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 5px;margin-left:4px;border-radius:99px;background:var(--bg);color:var(--text);font-size:12px}
+.grid .card .pic,.grid .card .title{display:block}
+.grid .card .actions{margin-top:16px}.grid .card .actions .btn{padding:10px 20px}
+.cartline{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-bottom:12px;padding:16px}
+.cartline img{width:72px;height:72px;object-fit:cover;border-radius:12px}
+.cartline>div:not(.qty){flex:1;min-width:150px}
+.qty{display:flex;gap:10px;align-items:center}
+.btn:disabled{opacity:.5;pointer-events:none}
+.order{display:grid;gap:6px}
+.track{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));list-style:none;padding:0;max-width:none;margin-top:10px;gap:4px}
+.track li{margin:0;padding-top:12px;border-top:4px solid var(--line);font-size:12px;line-height:1.4;color:var(--mute);overflow-wrap:anywhere}
+.track li.done{border-color:var(--jade);color:var(--text)}
+.note{border-left:3px solid var(--gold);padding-left:10px}
+.stackin{display:grid;gap:10px}
+@media(min-width:921px) and (max-width:1139px){#menu{display:block}nav{flex-wrap:wrap}nav>a:not(.logo):not(.btn),nav #lang{display:none}nav.open>a:not(.logo):not(.btn),nav.open #lang{display:block;width:100%;text-align:left;padding:6px 2px}}
+@media(max-width:1139px){nav .btn.cartlink{display:inline-flex;padding:7px 14px}nav.open>a.btn.cartlink{display:inline-flex;width:auto}}
+@media(max-width:400px){.logo{font-size:15px;letter-spacing:.08em}nav{gap:6px}}
+@media(max-width:560px){.track{grid-template-columns:minmax(0,1fr)}.track li{border-top:0;border-left:4px solid var(--line);padding:2px 0 2px 12px;font-size:13px}}
