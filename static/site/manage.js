@@ -110,13 +110,34 @@ async function payments() {
   $("#savemethods").onclick = () => send({ methods: [...$("#methods").children].map(values) }, $("#methodmsg"), "/api/plans");
 }
 
+/* removing finished orders and messages (online only) */
+const over = o => o.type === "project" || ["delivered", "cancelled", "rejected"].includes(o.status);
+const remover = (text, ids, after) => {
+  const b = button(text, async () => {
+    if (b.textContent === text) return b.textContent = "Press again to delete";
+    b.disabled = true;
+    const r = await fetch("/api/admin/delete", { method: "POST", headers: H, body: JSON.stringify({ ids }) });
+    if (r.ok) return after();
+    b.disabled = false; b.textContent = "Not deleted. " + (await r.json()).detail;
+  });
+  return b;
+};
+/* one Delete on each finished row, and one button for all of them */
+const removable = (list, rows, after) => {
+  if (!window.CLOUD) return rows;
+  list.forEach((o, i) => { if (over(o)) rows[i].append(remover("Delete", [o.id], after)); });
+  const done = list.filter(over);
+  if (done.length > 1) rows.unshift(remover(`Delete all finished (${done.length})`, done.map(o => o.id), after));
+  return rows;
+};
+
 /* cart orders (online only): move each one along; the customer sees the same steps */
 async function cartOrders() {
   const r = await fetch("/api/cart/orders");
   if (!r.ok) return;
   const list = await r.json();
   $("#cartbox").hidden = false;
-  $("#cartorders").replaceChildren(...(list.length ? list.map(o => {
+  $("#cartorders").replaceChildren(...(list.length ? removable(list, list.map(o => {
     const card = el("div", "", "card stackin"), note = el("input"), total = el("input"), steps = el("div", "", "tools"), said = el("p", "", "hint");
     note.placeholder = "Note the customer will see (courier, date...)"; note.value = o.note || ""; note.maxLength = 200;
     total.placeholder = "Total in taka"; total.inputMode = "numeric"; total.value = o.total || "";
@@ -128,24 +149,24 @@ async function cartOrders() {
         if (done.ok) cartOrders(); else said.textContent = (await done.json()).detail;
       }));
     card.append(steps, said); return card;
-  }) : [el("p", "No orders yet", "hint")]));
+  }), cartOrders) : [el("p", "No orders yet", "hint")]));
 }
 
 async function orders() {
   const [shop, asks, plans] = await Promise.all([get("/api/shop/orders"), get("/api/asks"), get("/api/plans/orders")]);
   const none = text => el("p", text, "hint");
   const mark = (row, id, steps) => { for (const [status, label] of steps) row.append(button(label, async () => { await fetch("/api/plans/orders/" + id, { method: "POST", headers: { ...H, "Content-Type": "application/json" }, body: JSON.stringify({ status }) }); orders(); })); return row; };
-  $("#orders").replaceChildren(...(shop.length ? shop.map(o => {
+  $("#orders").replaceChildren(...(shop.length ? removable(shop, shop.map(o => {
     const row = el("p", `#${String(o.id).slice(0, 6)} · ${o.name} · ${o.phone} · ×${o.qty} · ${o.address}${window.CLOUD ? ` · ${o.email} · ${o.status} ` : ""}`, "card");
     return window.CLOUD ? mark(row, o.id, [["confirmed", "Confirm"], ["delivered", "Delivered"], ["rejected", "Cancel"]]) : row;
-  }) : [none("No orders yet")]));
-  $("#asks").replaceChildren(...(asks.length ? asks.map(a => el("p", `${a.name} · ${a.phone} · ${a.details}`, "card")) : [none("No requests yet")]));
-  $("#planorders").replaceChildren(...(plans.length ? plans.map(o => {
+  }), orders) : [none("No orders yet")]));
+  $("#asks").replaceChildren(...(asks.length ? removable(asks, asks.map(a => el("p", `${a.name} · ${a.phone} · ${a.details} `, "card")), orders) : [none("No requests yet")]));
+  $("#planorders").replaceChildren(...(plans.length ? removable(plans, plans.map(o => {
     const row = el("p", `#${String(o.id).slice(0, 6)} · ${o.name} (${o.email}) · ${o.phone} · ${o.item} · ৳ ${o.price} · ${o.method} ${o.trx} · ${o.status} `, "card");
     for (const [status, label] of [["paid", "Money received"], ["active", "Activate 30 days"], ["rejected", "Reject"]])
       row.append(button(label, async () => { await fetch("/api/plans/orders/" + o.id, { method: "POST", headers: { ...H, "Content-Type": "application/json" }, body: JSON.stringify({ status }) }); orders(); }));
     return row;
-  }) : [none("No plan orders yet")]));
+  }), orders) : [none("No plan orders yet")]));
 }
 
 const item = $("#item");

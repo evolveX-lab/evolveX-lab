@@ -236,3 +236,5 @@ body.adminonly nav{justify-content:flex-start}body.adminonly nav .logo{margin-ri
 .account .btn,#adminbar .btn{min-height:0;padding:9px 18px;font-size:14px;justify-self:start;width:auto}
 .account p{margin:0}
 .account .badge{justify-self:start}
+#consent ul,#needsetup ol{padding-left:20px;margin:10px 0}#consent .check{display:flex;gap:8px;align-items:center;margin:10px 0}#consent .check input{width:auto}#localmsg{margin-top:10px}
+.appmain{max-width:620px;margin:0 auto}.appmain header{padding-top:28px}.appmain h1{font-size:30px}.appmain section{display:grid;gap:14px;padding-top:12px}.appmain .card{max-width:none;width:100%;margin:0;display:grid;gap:10px}.appmain .card[hidden]{display:none}.appmain #consent ul{margin:0}

@@ -29,7 +29,27 @@
     try { localStorage.setItem("server", origin); } catch { /* private window */ }
     location.href = origin + "/app";
   };
-  $("#local").onclick = () => { location.href = "http://localhost:8000/app"; };
+  /* A website cannot start a program by itself. The setup file registers evolvex://, which starts the server
+     (or opens the permission window); nothing from this page is passed to it. */
+  const LOCAL = "http://localhost:8000", say = text => $("#localmsg").textContent = text;
+  const up = () => fetch(LOCAL + "/static/offline.html", { mode: "no-cors", cache: "no-store" }).then(() => true, () => false);
+  const open = () => { say("The server is running. Opening it..."); location.href = LOCAL + "/app"; };
+  $("#local").onclick = async () => {
+    if (await up()) return open();
+    $("#consent").hidden = false;
+  };
+  $("#agree").onchange = () => { $("#startlocal").disabled = !$("#agree").checked; };
+  $("#startlocal").onclick = async () => {
+    if (!$("#agree").checked) return;
+    $("#startlocal").disabled = true; say("Starting...");
+    location.href = "evolvex://start";
+    for (let i = 0; i < 45; i++) {                     // a cold start can take a minute
+      await new Promise(done => setTimeout(done, 2000));
+      if (await up()) return open();
+      if (i === 4) { $("#needsetup").hidden = false; say("Waiting for the server. If nothing opened on this computer, do the steps below."); }
+    }
+    say("The server did not answer. Check the steps below, then press Start again."); $("#startlocal").disabled = false;
+  };
   $("#phone").hidden = !/android|iphone|ipad|ipod/i.test(navigator.userAgent);
   $("#computer").hidden = !$("#phone").hidden;
 })();

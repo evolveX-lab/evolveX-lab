@@ -28,7 +28,30 @@
     }
     return box;
   }
-  const draw = () => $("#mine").replaceChildren(...(orders.length ? orders.map(card) : [say("এখনো কোনো অর্ডার নেই", "No orders yet", "p")]));
+  const over = o => o.type === "project" || ["delivered", "cancelled", "rejected"].includes(o.status);
+  /* asks once more before it removes anything */
+  const remover = (text, ids) => {
+    const b = el("button", text, "btn line");
+    b.type = "button";
+    b.onclick = async () => {
+      if (b.textContent === text) return b.textContent = bn ? "আবার চাপুন" : "Press again to delete";
+      b.disabled = true;
+      const r = await call("/api/my/orders/delete", { method: "POST", headers: H, body: JSON.stringify({ ids }) });
+      if (r.error) { b.disabled = false; return b.textContent = "Not deleted. " + r.error; }
+      orders = orders.filter(o => !ids.includes(o.id)); draw();
+    };
+    return b;
+  };
+  function draw() {
+    const done = orders.filter(over);
+    const rows = orders.map(o => {
+      const box = card(o);
+      if (over(o)) box.append(remover(bn ? "মুছুন" : "Delete", [o.id]));
+      return box;
+    });
+    if (done.length > 1) rows.unshift(remover((bn ? "শেষ হওয়া সব মুছুন" : "Delete all finished") + ` (${done.length})`, done.map(o => o.id)));
+    $("#mine").replaceChildren(...(rows.length ? rows : [say("এখনো কোনো অর্ডার নেই", "No orders yet", "p")]));
+  }
   document.addEventListener("lang", draw);
 
   /* the form is on screen at once; what is saved fills it when the database answers */

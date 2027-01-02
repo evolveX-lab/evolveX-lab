@@ -1,12 +1,17 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="theme-color" content="#07130F"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>DeskMate Robot</title>
 <link rel="manifest" href="manifest-1.json"><link rel="apple-touch-icon" href="static/img/app-1-180.png"><link rel="icon" href="static/img/app-1-192.png">
-<link rel="stylesheet" href="static/fonts/fonts.css"><link rel="stylesheet" href="static/site/site.css"></head><body><main>
+<link rel="stylesheet" href="static/fonts/fonts.css"><link rel="stylesheet" href="static/site/site.css"></head><body><main class="appmain">
 <header><img class="appicon" src="static/img/app-1-192.png" alt=""><h1>DeskMate Robot</h1></header>
 <section>
 <div class="card" id="installbox"><h3>Install this app</h3><p>It installs on the phone or computer you are using now.</p><div class="actions"><button type="button" class="btn" id="install">Install</button></div><p id="how" role="status"></p></div>
 <form class="card" id="connect"><h3>Connect to your server</h3><p>Your VPS, or a computer on your network that already runs the system.</p>
 <label>Server address<input id="address" placeholder="https://your-server.example.com" autocapitalize="off" autocorrect="off"></label><button class="btn">Connect</button><p id="msg" role="status"></p></form>
-<div class="card" id="computer"><h3>Run free on this computer</h3><p>Download the setup file for your product (the link is in <a href="account.html">My profile</a> under your delivered order) and open it. It shows what it will do and starts only after you agree.</p><div class="actions"><button type="button" class="btn line" id="local">Open local server</button></div></div>
+<div class="card" id="computer"><h3>Run free on this computer</h3><p>Starts the system on this computer. Nothing starts until you give permission.</p><div class="actions"><button type="button" class="btn line" id="local">Open local server</button></div>
+<div id="consent" hidden><ul><li>The system starts on this computer on port 8000.</li><li>Devices on the same Wi-Fi, such as your robot and phone, can reach it.</li><li>Your browser or Windows may ask you to allow it.</li><li>The first setup also downloads Python libraries and AI models, and starts the system with Windows. The setup window lists this and asks you again.</li></ul>
+<label class="check"><input type="checkbox" id="agree"> I have read this and I give permission</label><div class="actions"><button type="button" class="btn" id="startlocal" disabled>Start local server</button></div></div>
+<p id="localmsg" role="status"></p>
+<div id="needsetup" hidden><ol><li>Download the setup file for your product. The link is in <a href="account.html">My profile</a> under your delivered order.</li><li>Open it. Python 3.12 must be installed. Agree in the window that opens.</li><li>Come back and press Start again.</li></ol><p><a href="http://localhost:8000/app">If it is already running, open it here</a></p></div></div>
 <div class="card" id="phone" hidden><h3>Free local server</h3><p>It runs on a computer, not on a phone. Set it up on your computer, then connect to it from here.</p></div>
+<div class="card"><h3>Connect your robot</h3><p>Open your server, log in (create an account the first time), go to the Robot tab and type the code shown on the robot screen. The robot and the server must be on the same network.</p></div>
 <div class="actions"><a class="btn line" href="index.html">Shop</a><a class="btn line" href="account.html">My profile</a></div>
 </section></main><script src="static/site/app.js"></script></body></html>

@@ -67,12 +67,15 @@
   async function user() { await ready; need(auth.currentUser, "Please log in first", 401); return auth.currentUser; }
   async function admin() { const u = await user(); need(isAdmin(u), "Admin only", 403); return u; }
   const ordersOf = async (type) => (await db.collection("orders").where("type", "==", type).get()).docs
-    .map(d => ({ ...d.data(), id: d.id })).sort((a, b) => (b.created?.seconds || 0) - (a.created?.seconds || 0));
+    .map(d => ({ ...d.data(), id: d.id })).filter(o => !o.hiddenByAdmin).sort((a, b) => (b.created?.seconds || 0) - (a.created?.seconds || 0));
   async function place(u, type, fields) {
     const ref = await db.collection("orders").add({ uid: u.uid, email: u.email, type, status: "pending", created: now(), ...fields });
     return { id: ref.id.slice(0, 6) };
   }
   const priceOf = (cfg, ids) => cfg.items.filter(i => (ids || []).includes(i.id));
+
+  /* only what is over can be removed from a list; a message is never "in progress" */
+  const over = o => o.type === "project" || ["delivered", "cancelled", "rejected"].includes(o.status);
 
   const STEPS = ["pending", "confirmed", "packed", "shipped", "delivered", "cancelled"];
   const count = v => Math.min(5, Math.max(1, parseInt(v, 10) || 1));      // a customer's number is never trusted
@@ -135,7 +138,27 @@
     if (path === "/api/my/orders") {
       const u = await user();
       const mine = (await db.collection("orders").where("uid", "==", u.uid).get()).docs.map(d => ({ ...d.data(), id: d.id }));
-      return views(mine.sort((a, b) => (b.created?.seconds || 0) - (a.created?.seconds || 0)));
+      return views(mine.filter(o => !o.hiddenByUser).sort((a, b) => (b.created?.seconds || 0) - (a.created?.seconds || 0)));
+    }
+    if (path === "/api/my/orders/delete") {
+      const u = await user();
+      const mine = (await db.collection("orders").where("uid", "==", u.uid).get()).docs.map(d => ({ ...d.data(), id: d.id }));
+      // the shop keeps its record: the order only leaves this customer's history
+      const gone = mine.filter(o => (body.ids || []).includes(o.id) && over(o));
+      for (const o of gone) await db.collection("orders").doc(o.id).update({ hiddenByUser: true });
+      return { removed: gone.length };
+    }
+    if (path === "/api/admin/delete") {
+      await admin();
+      let removed = 0;
+      for (const id of body.ids || []) {
+        const ref = db.collection("orders").doc(id), o = (await ref.get()).data();
+        if (!o || !over(o)) continue;
+        // an order the customer still has in their history is only put away; otherwise it is erased
+        if (o.type === "project" || o.hiddenByUser) await ref.delete(); else await ref.update({ hiddenByAdmin: true });
+        removed++;
+      }
+      return { removed };
     }
     if (path === "/api/cart/orders") { await admin(); return views(await ordersOf("cart")); }
     if (path.startsWith("/api/cart/orders/")) {

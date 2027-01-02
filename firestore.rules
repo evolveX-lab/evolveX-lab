@@ -23,7 +23,12 @@ service cloud.firestore {
         && request.resource.data.get('trx', '').size() <= 30
         && request.resource.data.get('method', '').size() <= 30
         && request.resource.data.get('items', []).size() <= (request.resource.data.type == 'cart' ? 20 : 2);
-      allow update, delete: if admin();
+      // a customer may only take a finished order (or a message) out of their own history
+      allow update: if admin() || (signedIn() && resource.data.uid == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['hiddenByUser'])
+        && request.resource.data.hiddenByUser == true
+        && (resource.data.type == 'project' || resource.data.status in ['delivered', 'cancelled', 'rejected']));
+      allow delete: if admin();
     }
     match /profiles/{uid} {
       allow read: if admin() || (signedIn() && request.auth.uid == uid);
