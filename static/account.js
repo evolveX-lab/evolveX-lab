@@ -39,7 +39,7 @@
     $("#infolines").replaceChildren(...[["Name", data.name], ["Mobile", data.phone], ["Address", data.address]].map(([k, v]) => el("p", `${k}: ${v || "not added yet"}`)));
     $("#info").hidden = false; form.hidden = true;
   };
-  const edit = () => { $("#info").hidden = true; form.hidden = false; $("#msg").textContent = ""; };
+  const edit = () => { $("#info").hidden = true; form.hidden = false; $("#msg").textContent = $("#saved").textContent = ""; };
   $("#edit").onclick = edit;
   const call = async (path, options) => {
     try { const r = await fetch(path, options), data = await r.json(); return r.ok ? { data } : { error: data.detail }; }
@@ -69,7 +69,7 @@
       const data = Object.fromEntries(new FormData(form));
       const { error } = await call("/api/my/profile", { method: "POST", headers: H, body: JSON.stringify(data) });
       if (error) return $("#msg").textContent = "Not saved. " + error;
-      summary(data);
+      summary(data); $("#saved").textContent = "Saved";
     };
     form.hidden = false;
     showProfile(welcome || { name: u.displayName });

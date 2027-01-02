@@ -224,3 +224,15 @@ h2{margin-bottom:20px}
 body.adminonly nav>a:not(.logo),body.adminonly #menu,body.adminonly footer{display:none}
 body.adminonly nav{justify-content:flex-start}body.adminonly nav .logo{margin-right:auto}
 #adminbar{align-items:center;flex-wrap:wrap;margin-bottom:18px}#adminbar[hidden]{display:none}
+
+/* profile and admin are working pages: smaller than the shop pages */
+.account{max-width:520px!important;padding-top:28px!important;gap:12px!important}
+.account h2,.admin h1{font-size:26px;margin:0 0 6px;text-align:left}
+.account h3{font-size:16px;margin:4px 0}
+.account,.account p,.account label,.account input,.account textarea{font-size:14px}
+.account .card{padding:18px;border-radius:16px;gap:10px!important}
+.account input,.account textarea{padding:9px 12px;border-radius:10px}
+.account textarea{min-height:68px}
+.account .btn,#adminbar .btn{min-height:0;padding:9px 18px;font-size:14px;justify-self:start;width:auto}
+.account p{margin:0}
+.account .badge{justify-self:start}
