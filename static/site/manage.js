@@ -168,8 +168,8 @@ item.onsubmit = async e => {
 
 async function editor() {
   const site = await get("/api/site");
-  if (!site) return;
-  $("#panel").hidden = false;
+  if (!site) return $("#loading").textContent = "Could not load the admin panel. Check the internet and your Firestore database, then reload.";
+  $("#loading").hidden = true; $("#panel").hidden = false;
   products(); payments(); orders(); cartOrders(); liveStatus();
 
   const form = $("#company"), c = site.contact, grid = el("div", "", "two-col"), msg = el("p"); msg.setAttribute("role", "status");

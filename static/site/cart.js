@@ -1,6 +1,8 @@
 /* Cart and checkout. Uses $, el, say, get, sendOut, cart, priced, money from site.js. */
 (async () => {
   const form = $("#checkout"), msg = $("#cartmsg");
+  const show = filled => { form.hidden = !filled && !msg.textContent; $(".total").hidden = !filled; $("#emptycart").hidden = filled || !!msg.textContent; };
+  if (!Object.keys(cart.read()).length) { $("#cartlines").replaceChildren(); show(false); }
   const [list, shop, plans] = await Promise.all([get("/api/products"), get("/api/shop"), get("/api/plans")]);
   const products = new Map((list || []).map(p => [String(p.id), p]));
   const methods = [{ id: "", name: "Cash on delivery", bnName: "ক্যাশ অন ডেলিভারি", number: "" }, ...(plans?.methods || [])];
@@ -19,7 +21,8 @@
       const step = (text, label, qty) => { const b = el("button", text); b.type = "button"; b.setAttribute("aria-label", label); b.onclick = () => { cart.set(r.id, qty); draw(); }; return b; };
       steps.append(step("−", "Less", r.qty - 1), el("b", String(r.qty)), step("+", "More", r.qty + 1), step("✕", "Remove", 0));
       row.append(info, steps); return row;
-    }) : [say("কার্ট খালি।", "Your cart is empty.", "p")]));
+    }) : []));
+    show(rows.length > 0);
     $("#carttotal").textContent = total();
     $("#place").disabled = !rows.length;
   }
@@ -59,7 +62,7 @@
       body: JSON.stringify({ items: rows.map(r => ({ id: r.id, qty: r.qty })), method, trx: method ? form.trx.value : "", ...who }) });
     const j = await r.json();
     if (!r.ok) { button.disabled = false; return msg.textContent = j.detail || "Error"; }
-    cart.clear(); form.trx.value = ""; draw();
+    cart.clear(); form.trx.value = ""; msg.textContent = " "; draw(); form.hidden = false;
     const see = el("a", bn ? "অর্ডার দেখুন" : "Track your order", "btn line"); see.href = "account.html";
     msg.replaceChildren(el("span", (bn ? "অর্ডার পাওয়া গেছে। নম্বর: " : "Order received. Number: ") + j.id + " "), see);
   };

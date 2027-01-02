@@ -31,19 +31,37 @@
   const draw = () => $("#mine").replaceChildren(...(orders.length ? orders.map(card) : [say("এখনো কোনো অর্ডার নেই", "No orders yet", "p")]));
   document.addEventListener("lang", draw);
 
+  const showProfile = saved => {
+    for (const k of ["name", "phone", "address"]) form.elements[k].value = saved[k] || "";
+    const full = !!(saved.name && saved.phone);
+    $("#infolines").replaceChildren(...[["Name", saved.name], ["Mobile", saved.phone], ["Address", saved.address]].filter(([, v]) => v).map(([k, v]) => el("p", `${k}: ${v}`)));
+    $("#info").hidden = !full; form.hidden = full;
+  };
+  $("#edit").onclick = () => { $("#info").hidden = true; form.hidden = false; };
+
   ready.then(async u => {
     if (!u) return location.replace("login.html");
     $("#who").textContent = u.email; $("#verify").hidden = u.emailVerified;
-    const saved = await (await fetch("/api/my/profile")).json();
-    for (const k of ["name", "phone", "address"]) form.elements[k].value = saved[k] || "";
+    let welcome = null;
+    try { welcome = JSON.parse(sessionStorage.getItem("welcome")); sessionStorage.removeItem("welcome"); } catch { /* none */ }
+    if (welcome) {
+      $("#welcome").hidden = false;
+      $("#welcome").textContent = "Your account is ready. " + (welcome.sent ? "We sent a confirmation email; if it is not in your inbox, check Spam. You can use your account without confirming." : "The confirmation email could not be sent; you can still use your account.");
+      $("#verify").hidden = true;
+    }
     form.onsubmit = async e => {
-      e.preventDefault();
-      const r = await fetch("/api/my/profile", { method: "POST", headers: H, body: JSON.stringify(Object.fromEntries(new FormData(form))) });
-      $("#msg").textContent = r.ok ? "Saved" : "Could not save";
+      e.preventDefault(); $("#msg").textContent = "Saving...";
+      const data = Object.fromEntries(new FormData(form));
+      const r = await fetch("/api/my/profile", { method: "POST", headers: H, body: JSON.stringify(data) });
+      $("#msg").textContent = r.ok ? "" : "Could not save";
+      if (r.ok) showProfile(data);
     };
-    const r = await fetch("/api/my/orders");
-    if (!r.ok) return $("#mine").replaceChildren(el("p", "Could not load your orders. Reload the page."));
-    orders = await r.json(); draw();
+    $("#mine").replaceChildren(el("p", "Loading..."));
+    const read = async path => { try { const r = await fetch(path); return r.ok ? await r.json() : null; } catch { return null; } };
+    read("/api/my/profile").then(saved => showProfile(saved?.name ? saved : welcome || saved || {}));
+    const list = await read("/api/my/orders");
+    if (!list) return $("#mine").replaceChildren(el("p", "Could not load your orders. Reload the page."));
+    orders = list; draw();
   });
   $("#logout").onclick = async () => { await auth.signOut(); location.replace("index.html"); };
 })();

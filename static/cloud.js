@@ -6,24 +6,33 @@
   const BASE = window.STATIC, ADMIN = BASE.admin;
   window.CLOUD = true; window.LOGIN_URL = "login.html"; window.OUT = { email: BASE.email, whatsapp: BASE.whatsapp }; delete window.STATIC;
   firebase.initializeApp(window.FIREBASE);
-  const auth = firebase.auth(), db = firebase.firestore(), now = () => firebase.firestore.FieldValue.serverTimestamp();
+  const auth = firebase.auth(), db = firebase.firestore();
+  // some networks and ad blockers stall the normal connection: let Firestore fall back by itself
+  db.settings?.({ experimentalAutoDetectLongPolling: true, merge: true });
+  const quick = (promise, fallback) => Promise.race([promise.catch(() => fallback), new Promise(done => setTimeout(done, 3500, fallback))]);
+  const now = () => firebase.firestore.FieldValue.serverTimestamp();
   const ready = new Promise(done => { const stop = auth.onAuthStateChanged(u => { stop(); done(u); }); });
   const isAdmin = u => !!u && u.emailVerified && (u.email || "").toLowerCase() === ADMIN;
   const page = location.pathname.split("/").pop().replace(".html", "") || "index";
 
   const clone = v => JSON.parse(JSON.stringify(v));
   let siteCache;
-  const content = () => siteCache ||= db.doc("site/content").get().then(d => d.data() || {}, () => ({}));
-  async function site() {
-    const saved = await content(), out = clone(BASE.site);
+  const content = () => siteCache ||= db.doc("site/content").get().then(d => d.data() || {}, e => { siteCache = null; throw e; });
+  // strict: for the admin's own editing, where showing the starting text instead of the saved one would lose it
+  async function site(strict) {
+    const saved = await (strict ? content() : quick(content(), {})), out = clone(BASE.site);
     for (const k of ["images", "team", "texts", "blocks"]) if (saved[k]) out[k] = saved[k];
     for (const k of ["company", "contact"]) if (saved[k]) out[k] = { ...out[k], ...saved[k] };
     return out;
   }
-  async function products() {
-    if (!(await content()).productsSaved) return BASE.data["/api/products"].map(p => ({ ...p, id: String(p.id) }));
-    const all = await db.collection("products").get();
-    return all.docs.map(d => ({ ...d.data(), id: d.id })).sort((a, b) => (a.n || 0) - (b.n || 0));
+  const starting = () => BASE.data["/api/products"].map(p => ({ ...p, id: String(p.id) }));
+  async function products(strict) {
+    const saved = async () => {
+      if (!(await content()).productsSaved) return starting();
+      const all = await db.collection("products").get();
+      return all.docs.map(d => ({ ...d.data(), id: d.id })).sort((a, b) => (a.n || 0) - (b.n || 0));
+    };
+    return strict ? saved() : quick(saved(), starting());
   }
   async function seedProducts() {        // the first edit copies the starting products into the database
     if ((await content()).productsSaved) return;
@@ -33,7 +42,7 @@
     await batch.commit(); siteCache = null;
   }
   async function plans() {
-    const saved = (await db.doc("site/plans").get()).data() || {};
+    const saved = await quick(db.doc("site/plans").get().then(d => d.data() || {}), {});
     return { ...clone(BASE.data["/api/plans"]), ...saved };
   }
 
@@ -84,14 +93,14 @@
   }
   async function cartOrder(body) {
     const u = await user(), name = line(body.name, 60), phone = line(body.phone, 15), address = line(body.address, 300), trx = line(body.trx, 30).toUpperCase();
-    const catalogue = await products(), cfg = await plans();
+    const catalogue = await products(true), cfg = await plans();
     const items = (Array.isArray(body.items) ? body.items : []).filter(i => catalogue.some(p => p.id === String(i?.id) && p.status !== "soon")).slice(0, 20).map(i => ({ id: String(i.id), qty: count(i.qty) }));
     need(items.length, "Your cart is empty"); need(name.length >= 2, "Enter your name"); need(PHONE.test(phone), "Enter a valid Bangladeshi mobile number"); need(address.length >= 10, "Enter the full address");
     const m = cfg.methods.find(m => m.id === body.method);
     need(!body.method || m, "Choose how you pay");
     if (m) need(/^[A-Z0-9\-]{6,30}$/.test(trx) && !/^\d{13,19}$/.test(trx), "Enter the Transaction ID from your payment message");
     const placed = await place(u, "cart", { items, name, phone, address, method: m ? m.name : "Cash on delivery", trx: m ? trx : "" });
-    await db.doc("profiles/" + u.uid).set({ name, phone, address }).catch(() => {});
+    await quick(db.doc("profiles/" + u.uid).set({ name, phone, address }), null);
     return placed;
   }
 
@@ -139,11 +148,11 @@
     }
     if (path === "/api/site/photo") { await admin(); return { url: await shrink(body.get("photo")) }; }
     if (path === "/api/site" && method === "GET") {
-      await admin(); const s = await site();
+      await admin(); const s = await site(true);
       return { ...s, texts: BASE.texts.map(t => ({ ...t, en: s.texts[t.key]?.en || t.default_en, bn: s.texts[t.key]?.bn || t.default_bn })) };
     }
     if (path === "/api/site") return saveSite(body);
-    if (path === "/api/products" && method === "GET") return products();
+    if (path === "/api/products" && method === "GET") return products(isAdmin(auth.currentUser));
     if (path === "/api/products") {
       await admin(); await seedProducts();
       const f = Object.fromEntries(body), photo = f.photo && f.photo.size ? await shrink(f.photo) : "";
@@ -242,7 +251,7 @@
     return card;
   }
   async function apply() {
-    const s = await site(), saved = await content(), isBn = document.documentElement.lang === "bn";
+    const s = await site(), saved = await quick(content(), {}), isBn = document.documentElement.lang === "bn";
     Object.assign(BRAND, { company: s.company.name, product: s.company.product, slogan: s.company.slogan });
     document.querySelectorAll("[data-brand]").forEach(e => e.textContent = BRAND[e.dataset.brand]);
     for (const [key, t] of Object.entries(s.texts)) document.querySelectorAll(`[data-k="${key}"]`).forEach(e => { e.dataset.en = t.en; e.dataset.bn = t.bn; e.textContent = isBn ? t.bn : t.en; });

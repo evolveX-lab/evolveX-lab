@@ -121,12 +121,6 @@ header{padding-top:60px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}html{scroll-behavior:auto}}
 
 /* a single product gets a wide showcase card */
-#list-product>.card:only-child{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);grid-template-rows:1fr auto auto auto 1fr;column-gap:40px;align-items:start}
-#list-product>.card:only-child img{grid-column:1;grid-row:1/-1;height:320px;margin:0}
-#list-product>.card:only-child>:not(img){grid-column:2;justify-self:start}
-#list-product>.card:only-child .badge{grid-row:2}
-#list-product>.card:only-child h3{font-size:28px}
-@media(max-width:700px){#list-product>.card:only-child{display:block}#list-product>.card:only-child img{margin-bottom:18px;height:280px}}
 
 .doc{max-width:860px;padding-top:16px}.doc .card{padding:32px}.doc h2{font-size:22px;margin-bottom:10px}
 header+section{padding-top:32px}
@@ -134,7 +128,6 @@ header+section{padding-top:32px}
 
 /* jump targets: the section starts right under the menu and uses the whole screen */
 section[id]{padding-top:32px}
-#contact,#buy{min-height:calc(100vh - var(--nav,70px) - 40px);min-height:calc(100svh - var(--nav,70px) - 40px)}
 header[id],section,footer{min-width:0}
 img,svg,video{max-width:100%}
 p,h1,h2,h3,li,summary{overflow-wrap:break-word}
@@ -212,3 +205,18 @@ nav>a{white-space:nowrap}
 @media(max-width:1139px){nav .btn.cartlink{display:inline-flex;padding:7px 14px}nav.open>a.btn.cartlink{display:inline-flex;width:auto}}
 @media(max-width:400px){.logo{font-size:15px;letter-spacing:.08em}nav{gap:6px}}
 @media(max-width:560px){.track{grid-template-columns:minmax(0,1fr)}.track li{border-top:0;border-left:4px solid var(--line);padding:2px 0 2px 12px;font-size:13px}}
+
+/* tighter pages, larger product pictures */
+section{padding:44px 20px}
+header{padding:52px 20px 20px;gap:14px}
+header+section{padding-top:24px}
+.hero{padding:44px 20px 32px}
+h2{margin-bottom:20px}
+#list-product,#list-project,#apps{grid-template-columns:repeat(auto-fit,minmax(280px,440px));justify-content:center}
+#list-product .card{padding:18px}
+#list-product img,.appcard img{width:100%;height:auto;aspect-ratio:1/1;object-fit:cover;border-radius:16px}
+.appcard{padding:18px}
+.buy .total,#emptycart{margin-top:0}
+#emptycart{display:grid;gap:16px;justify-items:center;text-align:center}
+.alert{border:1px solid var(--gold);border-radius:12px;padding:10px 14px;color:var(--gold)}
+.stack label,#profile label{display:grid;gap:4px}
